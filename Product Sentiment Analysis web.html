@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Sentiment Analyzer - AI-Powered Review Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Navigation */
+        nav {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        nav .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            cursor: pointer;
+        }
+
+        nav ul {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            transition: color 0.3s;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        .nav-btn {
+            padding: 0.6rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-name {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Auth Pages */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .auth-box {
+            background: rgba(30, 41, 59, 0.95);
+            padding: 3rem;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 450px;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            animation: slideUp 0.5s ease;
+        }
+
+        .auth-box h2 {
+            margin-bottom: 2rem;
+            text-align: center;
+            background: linear-gradient(135deg, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.9rem;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(99, 102, 241, 0.3);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .form-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-top: 1rem;
+        }
+
+        .form-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-dim);
+        }
+
+        .form-footer a {
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .form-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .success-message {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 8rem 2rem 4rem;
+            text-align: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            color: var(--text-dim);
+            margin-bottom: 2rem;
+            animation: fadeInUp 0.8s ease 0.2s backwards;
+        }
+
+        /* Search Section */
+        .search-section {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            max-width: 800px;
+            margin: 0 auto 4rem;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            animation: fadeInUp 0.8s ease 0.4s backwards;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Analysis Results */
+        .analysis-results {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            display: none;
+        }
+
+        .analysis-results.active {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .result-header {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .result-header h3 {
+            color: var(--primary);
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-url {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .sentiment-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .sentiment-card {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid rgba(99, 102, 241, 0.2);
+            transition: transform 0.3s;
+        }
+
+        .sentiment-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .sentiment-card.positive {
+            border-color: var(--success);
+        }
+
+        .sentiment-card.negative {
+            border-color: var(--danger);
+        }
+
+        .sentiment-card.neutral {
+            border-color: var(--warning);
+        }
+
+        .sentiment-percentage {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .sentiment-card.positive .sentiment-percentage {
+            color: var(--success);
+        }
+
+        .sentiment-card.negative .sentiment-percentage {
+            color: var(--danger);
+        }
+
+        .sentiment-card.neutral .sentiment-percentage {
+            color: var(--warning);
+        }
+
+        .sentiment-label {
+            color: var(--text-dim);
+            font-size: 1rem;
+        }
+
+        .reviews-container {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .reviews-container h3 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .review-item {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .review-sentiment {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .review-sentiment.positive {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .review-sentiment.negative {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .review-sentiment.neutral {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .review-text {
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(99, 102, 241, 0.2);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        /* Features Grid */
+        .features {
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            animation: fadeInUp 0.8s ease backwards;
+        }
+
+        .feature-card:nth-child(1) { animation-delay: 0.1s; }
+        .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .feature-card:nth-child(3) { animation-delay: 0.3s; }
+        .feature-card:nth-child(4) { animation-delay: 0.4s; }
+        .feature-card:nth-child(5) { animation-delay: 0.5s; }
+        .feature-card:nth-child(6) { animation-delay: 0.6s; }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.3);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+        }
+
+        .dashboard h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+            border-top: 1px solid rgba(99, 102, 241, 0.2);
+            color: var(--text-dim);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            nav ul {
+                gap: 1rem;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .auth-box {
+                padding: 2rem;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="logo" onclick="navigateTo('home')">🎯 SentiScope</div>
+            <ul>
+                <li><a onclick="navigateTo('home')">Home</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#dashboard">Dashboard</a></li>
+                <li id="authButtons">
+                    <button class="nav-btn" onclick="navigateTo('login')">Login</button>
+                </li>
+                <li id="userSection" class="hidden">
+                    <div class="user-info">
+                        <span class="user-name" id="userName"></span>
+                        <button class="nav-btn" onclick="logout()">Logout</button>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="homePage" class="page active">
+        <section class="hero">
+            <h1>Product Sentiment Analyzer</h1>
+            <p>AI-powered review analysis for smarter shopping decisions. Analyze thousands of reviews in seconds.</p>
+        </section>
+
+        <section class="search-section">
+            <div class="search-box">
+                <input type="text" placeholder="Paste Amazon or Flipkart product URL here" id="productSearch">
+                <button class="btn" onclick="analyzeProduct()" id="analyzeBtn">🔍 Analyze</button>
+            </div>
+            <p style="text-align: center; color: var(--text-dim); font-size: 0.9rem;">Paste the full product URL from Amazon or Flipkart</p>
+        </section>
+
+        <div class="analysis-results" id="analysisResults">
+            <div class="result-header">
+                <h3 id="productTitle">Product Analysis</h3>
+                <p class="result-url" id="productUrl"></p>
+            </div>
+
+            <div class="sentiment-cards">
+                <div class="sentiment-card positive">
+                    <div class="sentiment-percentage" id="positivePercent">0%</div>
+                    <div class="sentiment-label">😊 Positive</div>
+                </div>
+                <div class="sentiment-card neutral">
+                    <div class="sentiment-percentage" id="neutralPercent">0%</div>
+                    <div class="sentiment-label">😐 Neutral</div>
+                </div>
+                <div class="sentiment-card negative">
+                    <div class="sentiment-percentage" id="negativePercent">0%</div>
+                    <div class="sentiment-label">😞 Negative</div>
+                </div>
+            </div>
+
+            <div class="reviews-container">
+                <h3>📝 Recent Reviews</h3>
+                <div id="reviewsList"></div>
+            </div>
+        </div>
+
+        <section class="features" id="features">
+            <div class="feature-card">
+                <div class="feature-icon">🌐</div>
+                <h3>Real-Time Scraping</h3>
+                <p>Dynamically scrapes reviews from Amazon, Flipkart, and other major e-commerce platforms using advanced web scraping technology.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3>AI Sentiment Analysis</h3>
+                <p>Advanced NLP algorithms classify reviews as positive, negative, or neutral with high accuracy using TextBlob and VADER.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Visual Analytics</h3>
+                <p>Interactive charts display sentiment distribution, trends over time, and word frequency analysis for comprehensive insights.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">💾</div>
+                <h3>Database Storage</h3>
+                <p>Stores all analyzed data in MongoDB or PostgreSQL for historical tracking and comparison across products.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔐</div>
+                <h3>Secure API</h3>
+                <p>RESTful APIs handle data requests securely, ensuring fast and reliable communication between frontend and backend.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">☁️</div>
+                <h3>Cloud Hosted</h3>
+                <p>Deployed on AWS EC2, Render, and Vercel for 99.9% uptime and global accessibility with low latency.</p>
+            </div>
+        </section>
+
+        <section class="dashboard" id="dashboard">
+            <h2>Live Analytics Dashboard</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">87%</div>
+                    <div class="stat-label">Positive Reviews</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">1,247</div>
+                    <div class="stat-label">Total Reviews</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">4.5★</div>
+                    <div class="stat-label">Average Rating</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">95%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>&copy; 2024 Product Sentiment Analyzer. Empowering smart shopping decisions with AI.</p>
+        </footer>
+    </div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="page">
+        <div class="auth-container">
+            <div class="auth-box">
+                <h2>🔐 Login</h2>
+                <div class="error-message" id="loginError"></div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password">
+                </div>
+                <button class="form-btn" onclick="login()">Login</button>
+                <div class="form-footer">
+                    Don't have an account? <a onclick="navigateTo('register')">Register here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Page -->
+    <div id="registerPage" class="page">
+        <div class="auth-container">
+            <div class="auth-box">
+                <h2>✨ Register</h2>
+                <div class="error-message" id="registerError"></div>
+                <div class="success-message" id="registerSuccess"></div>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="registerName" placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="registerEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="registerPassword" placeholder="Create a password (min 6 characters)">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="registerConfirmPassword" placeholder="Confirm your password">
+                </div>
+                <button class="form-btn" onclick="register()">Create Account</button>
+                <div class="form-footer">
+                    Already have an account? <a onclick="navigateTo('login')">Login here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // User data storage
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+        // Initialize on page load
+        window.onload = function() {
+            if (currentUser) {
+                showUserSection();
+            }
+        };
+
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            
+            if (page === 'home') {
+                document.getElementById('homePage').classList.add('active');
+            } else if (page === 'login') {
+                document.getElementById('loginPage').classList.add('active');
+            } else if (page === 'register') {
+                document.getElementById('registerPage').classList.add('active');
+            }
+            
+            window.scrollTo(0, 0);
+            clearFormErrors();
+        }
+
+        function clearFormErrors() {
+            document.querySelectorAll('.error-message, .success-message').forEach(el => {
+                el.style.display = 'none';
+                el.textContent = '';
+            });
+        }
+
+        function showError(elementId, message) {
+            const errorEl = document.getElementById(elementId);
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function showSuccess(elementId, message) {
+            const successEl = document.getElementById(elementId);
+            successEl.textContent = message;
+            successEl.style.display = 'block';
+        }
+
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function register() {
+            clearFormErrors();
+
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+            if (!name) {
+                showError('registerError', '❌ Please enter your full name');
+                return;
+            }
+
+            if (!email) {
+                showError('registerError', '❌ Please enter your email');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showError('registerError', '❌ Please enter a valid email address');
+                return;
+            }
+
+            if (!password) {
+                showError('registerError', '❌ Please enter a password');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('registerError', '❌ Password must be at least 6 characters');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showError('registerError', '❌ Passwords do not match');
+                return;
+            }
+
+            if (users.find(u => u.email === email)) {
+                showError('registerError', '❌ Email already registered. Please login.');
+                return;
+            }
+
+            const newUser = {
+                id: Date.now(),
+                name: name,
+                email: email,
+                password: password,
+                createdAt: new Date().toISOString()
+            };
+
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+
+            showSuccess('registerSuccess', '✅ Registration successful! Redirecting to login...');
+
+            document.getElementById('registerName').value = '';
+            document.getElementById('registerEmail').value = '';
+            document.getElementById('registerPassword').value = '';
+            document.getElementById('registerConfirmPassword').value = '';
+
+            setTimeout(() => {
+                navigateTo('login');
+            }, 2000);
+        }
+
+        function login() {
+            clearFormErrors();
+
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email) {
+                showError('loginError', '❌ Please enter your email');
+                return;
+            }
+
+            if (!password) {
+                showError('loginError', '❌ Please enter your password');
+                return;
+            }
+
+            const user = users.find(u => u.email === email && u.password === password);
+
+            if (!user) {
+                showError('loginError', '❌ Invalid email or password');
+                return;
+            }
+
+            currentUser = { id: user.id, name: user.name, email: user.email };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+
+            navigateTo('home');
+            showUserSection();
+
+            setTimeout(() => {
+                alert(`🎉 Welcome back, ${currentUser.name}!`);
+            }, 300);
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                currentUser = null;
+                localStorage.removeItem('currentUser');
+                hideUserSection();
+                alert('👋 Logged out successfully!');
+            }
+        }
+
+        function showUserSection() {
+            document.getElementById('authButtons').classList.add('hidden');
+            document.getElementById('userSection').classList.remove('hidden');
+            document.getElementById('userName').textContent = `👤 ${currentUser.name}`;
+        }
+
+        function hideUserSection() {
+            document.getElementById('authButtons').classList.remove('hidden');
+            document.getElementById('userSection').classList.add('hidden');
+        }
+
+        function validateUrl(url) {
+            const amazonRegex = /(amazon\.(com|in|co\.uk|de|fr|es|it|ca|com\.au|co\.jp|com\.br|com\.mx))\/(.*?\/)?dp\/([A-Z0-9]{10})/i;
+            const flipkartRegex = /flipkart\.com/i;
+            return amazonRegex.test(url) || flipkartRegex.test(url);
+        }
+
+        async function analyzeProduct() {
+            if (!currentUser) {
+                alert('⚠️ Please login to analyze products');
+                navigateTo('login');
+                return;
+            }
+
+            const input = document.getElementById('productSearch');
+            const productUrl = input.value.trim();
+            
+            if (!productUrl) {
+                alert('⚠️ Please enter a product URL');
+                return;
+            }
+
+            if (!validateUrl(productUrl)) {
+                alert('⚠️ Please enter a valid Amazon or Flipkart product URL');
+                return;
+            }
+
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const resultsDiv = document.getElementById('analysisResults');
+            
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '🔄 Analyzing...';
+            
+            resultsDiv.classList.remove('active');
+            document.getElementById('reviewsList').innerHTML = '<div class="loading"><div class="spinner"></div>Fetching and analyzing reviews...</div>';
+
+            try {
+                await simulateAnalysis(productUrl);
+                
+                resultsDiv.classList.add('active');
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '🔍 Analyze';
+                input.value = '';
+                
+                setTimeout(() => {
+                    resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+                
+            } catch (error) {
+                alert('❌ Error analyzing product. Please try again.');
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '🔍 Analyze';
+            }
+        }
+
+        async function simulateAnalysis(url) {
+            document.getElementById('productUrl').textContent = url;
+            document.getElementById('productTitle').textContent = 'Analyzing Product...';
+            
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            const products = [
+                { name: 'Wireless Bluetooth Headphones', positive: 72, neutral: 18, negative: 10 },
+                { name: 'Smartphone Galaxy S23', positive: 85, neutral: 10, negative: 5 },
+                { name: 'Laptop Dell Inspiron', positive: 68, neutral: 22, negative: 10 },
+                { name: 'Smart Watch Series 9', positive: 80, neutral: 15, negative: 5 },
+                { name: 'Gaming Mouse RGB', positive: 75, neutral: 15, negative: 10 }
+            ];
+            
+            const product = products[Math.floor(Math.random() * products.length)];
+            
+            document.getElementById('productTitle').textContent = product.name;
+            document.getElementById('positivePercent').textContent = product.positive + '%';
+            document.getElementById('neutralPercent').textContent = product.neutral + '%';
+            document.getElementById('negativePercent').textContent = product.negative + '%';
+            
+            const sampleReviews = [
+                { text: "Excellent product! Worth every penny. The quality is outstanding and exceeded my expectations.", sentiment: "positive" },
+                { text: "Good value for money. Works as expected but could have better packaging.", sentiment: "neutral" },
+                { text: "Amazing build quality! Very satisfied with this purchase. Highly recommended!", sentiment: "positive" },
+                { text: "Disappointed with the product. Not as described in the listing.", sentiment: "negative" },
+                { text: "Decent product. Nothing special but gets the job done.", sentiment: "neutral" },
+                { text: "Best purchase this year! Absolutely love it. Customer service was also great.", sentiment: "positive" },
+                { text: "Quality issues noticed after a few days of use. Expected better.", sentiment: "negative" },
+                { text: "It's okay. Average product with average performance.", sentiment: "neutral" },
+                { text: "Fantastic! Exactly what I was looking for. Fast delivery too!", sentiment: "positive" },
+                { text: "Not worth the price. Had to return it.", sentiment: "negative" }
+            ];
+            
+            const reviewsHtml = sampleReviews.map(review => `
+                <div class="review-item">
+                    <div class="review-header">
+                        <span class="review-sentiment ${review.sentiment}">
+                            ${review.sentiment === 'positive' ? '😊 Positive' : 
+                              review.sentiment === 'negative' ? '😞 Negative' : '😐 Neutral'}
+                        </span>
+                    </div>
+                    <p class="review-text">${review.text}</p>
+                </div>
+            `).join('');
+            
+            document.getElementById('reviewsList').innerHTML = reviewsHtml;
+        }
+
+        document.getElementById('productSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeProduct();
+            }
+        });
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
